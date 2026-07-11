@@ -1,0 +1,11 @@
+{
+  "name": "temp-check",
+  "version": "0.1.2",
+  "description": "Checks for temporary emails",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC"
+}
