@@ -17,6 +17,9 @@ Signup forms get abused in predictable ways: throwaway emails, impersonation use
 - **Username abuse detection** — profanity filtering, impersonation patterns, leetspeak and homoglyph normalization.
 - **Password/credential guards** — hard-reject on oversized input (DoS protection), min-length and pattern checks.
 - **Structured results** — every check returns `{ flagged, reason, source }`, not just a boolean, so you can log *why* something was blocked.
+- **Catch-all probing** — active SMTP connection to detect catch-all domains (opt-in).
+- **TypeScript Support** — ships with a `temp-check.d.ts` declaration file for out-of-the-box IDE autocompletion and type safety.
+- **Customizable Lists** — easily extend the default dictionaries with `extraBlockedWords` and `extraReservedWords`.
 - **Zero required dependencies** — DNS lookups and breach-check APIs are opt-in, not baked into the core path.
 - **Graceful invalid-input handling** — non-string or malformed input never throws unexpectedly from the boolean-style helpers.
 
@@ -27,6 +30,8 @@ npm install temp-check
 ```
 
 ## Usage
+
+For full runnable code samples, check out the [`examples/`](./examples) directory in this repository.
 
 ### Email
 
@@ -47,7 +52,7 @@ const result = await isDisposableEmail('user@some-new-temp-domain.com', {
   dnsFallback: true,
   timeoutMs: 1500,
 });
-// { disposable: true, source: 'dns' }
+// { flagged: true, reason: 'disposable', source: 'dns' }
 ```
 
 ### Username
@@ -55,8 +60,12 @@ const result = await isDisposableEmail('user@some-new-temp-domain.com', {
 ```javascript
 const { isAbusedUsername } = require('temp-check');
 
-isAbusedUsername('admin_support123');
-// { flagged: true, reason: 'impersonation' }
+isAbusedUsername('admin');
+// { flagged: true, reason: 'impersonation', source: 'reserved-words' }
+
+// You can extend the built-in dictionary:
+isAbusedUsername('mycompany', { extraReservedWords: ['mycompany'] });
+// { flagged: true, reason: 'impersonation', source: 'reserved-words' }
 
 isAbusedUsername('regular_user_42');
 // { flagged: false }
@@ -65,14 +74,11 @@ isAbusedUsername('regular_user_42');
 ### Password
 
 ```javascript
-const { validatePassword, PasswordLengthError } = require('temp-check');
+const { validatePassword } = require('temp-check');
 
-try {
-  validatePassword(oversizedInput, { maxLength: 128 });
-} catch (err) {
-  if (err instanceof PasswordLengthError) {
-    // reject before it ever reaches bcrypt/argon2
-  }
+const isValid = validatePassword(oversizedInput, { maxLength: 128 });
+if (!isValid) {
+  // Reject before it ever reaches bcrypt/argon2
 }
 ```
 
@@ -83,14 +89,15 @@ try {
 | `isTempMail(email)` | `boolean` | Quick static-list check. Invalid input returns `false`. |
 | `isDisposableEmail(email, options?)` | `Promise<object>` | Static list + optional DNS/MX fallback. |
 | `isAbusedUsername(username, options?)` | `object` | Profanity, impersonation, and pattern checks. |
-| `validatePassword(password, options?)` | `boolean` \| throws | Length and pattern guard. Throws `PasswordLengthError` on oversized input. |
+| `validatePassword(password, options?)` | `boolean` \| `Promise<boolean>` | Length and pattern guard. Max length blocks oversized input (DoS). |
 
 ### `isDisposableEmail` options
 
 | Option | Default | Description |
 |---|---|---|
 | `dnsFallback` | `true` | Fall back to MX lookup if domain isn't in the static list. |
-| `timeoutMs` | `1500` | DNS lookup timeout. Fails open (not disposable) on timeout. |
+| `checkCatchAll` | `false` | Actively probe the MX server to check if it's a catch-all domain. (Use with caution, can get your IP flagged). |
+| `timeoutMs` | `1500` | DNS lookup/SMTP probe timeout. Fails open (not disposable) on timeout. |
 
 ### `validatePassword` options
 
@@ -98,6 +105,16 @@ try {
 |---|---|---|
 | `maxLength` | `128` | Hard reject above this length (DoS guard). |
 | `minLength` | `8` | Minimum required length. |
+
+## Migration Guide (v0.1.x to v0.2.0)
+
+If you are upgrading from `v0.1.x` to `v0.2.0`:
+- **`isTempMail`**: Remains fully backwards compatible. No changes are required to your code.
+- **New Modules**: If you want to use the new `username` or `password` features, simply import them via the top-level barrel export:
+  ```javascript
+  const { isAbusedUsername, validatePassword } = require('temp-check');
+  ```
+- **Enhanced Email Validation**: We recommend migrating from `isTempMail(email)` to `isDisposableEmail(email, options)`. Note that `isDisposableEmail` is `async` if `dnsFallback` or `checkCatchAll` are enabled, and returns an object `{ flagged, reason, source }` instead of a boolean.
 
 ## Design notes
 
