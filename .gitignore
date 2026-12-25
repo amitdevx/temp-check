@@ -1,2 +1,6 @@
 node_modules/
 phases/
+
+dist/
+*.tgz
+/playground.html

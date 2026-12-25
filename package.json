@@ -1,17 +1,21 @@
 {
   "name": "temp-check",
-  "version": "0.2.0",
-  "description": "Checks for temporary emails",
-  "main": "index.js",
-  "types": "temp-check.d.ts",
+  "version": "1.0.0-rc.1",
+  "description": "Signup validation for email, passwords, Unicode usernames and profiles",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "files": [
-    "index.js",
-    "src/**/*.js",
-    "src/data/*.json"
+    "dist",
+    "notices"
   ],
   "scripts": {
-    "test": "node --test",
-    "benchmark": "node scripts/benchmark.js"
+    "test": "npm run build && node --test test/*.test.js",
+    "benchmark": "node scripts/benchmark.js",
+    "build": "tsc",
+    "prepack": "npm run build",
+    "update:domains": "node scripts/update-domains.js",
+    "smoke": "node scripts/smoke.js",
+    "playground": "npm run build && node scripts/playground.js"
   },
   "repository": {
     "type": "git",
@@ -32,5 +36,42 @@
   "license": "MIT",
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "temp-check": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./email": {
+      "types": "./dist/email.d.ts",
+      "default": "./dist/email.js"
+    },
+    "./password": {
+      "types": "./dist/password.d.ts",
+      "default": "./dist/password.js"
+    },
+    "./username": {
+      "types": "./dist/username.d.ts",
+      "default": "./dist/username.js"
+    },
+    "./profile": {
+      "types": "./dist/profile.d.ts",
+      "default": "./dist/profile.js"
+    },
+    "./offline": {
+      "types": "./dist/offline.d.ts",
+      "default": "./dist/offline.js"
+    }
   }
 }

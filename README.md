@@ -1,131 +1,106 @@
-# temp-check
+# TempCheck
 
-[![npm version](https://img.shields.io/npm/v/temp-check.svg)](https://www.npmjs.com/package/temp-check)
-[![license](https://img.shields.io/npm/l/temp-check.svg)](LICENSE)
-[![npm downloads](https://img.shields.io/npm/dm/temp-check.svg)](https://www.npmjs.com/package/temp-check)
+Signup checks for Node.js 22+. TypeScript declarations, CommonJS and ESM imports, no runtime dependencies. This release candidate is based on amitdevx/temp-check at be8e2d6.
 
-A lightweight toolkit for detecting disposable emails, abused usernames, and unsafe credential inputs. Zero required dependencies for core checks.
+## Try the release candidate
 
-## Why
+Run `npm install ./temp-check-1.0.0-rc.1.tgz` in your application. From the source directory run `npm ci && npm test && npm run smoke`. Build the offline demo with `npm run playground` and open the generated playground.html.
 
-Signup forms get abused in predictable ways: throwaway emails, impersonation usernames, and oversized passwords sent to hash functions as a DoS vector. `temp-check` bundles these checks into one small, dependency-free package so you don't have to maintain your own blocklists.
+```ts
+import { createGuard } from "temp-check";
 
-## Features
-
-- **Disposable email detection** — static blocklist first, optional DNS/MX fallback for domains not yet in the list.
-- **Role-based & catch-all email flags** — `admin@`, `support@`, `noreply@`, and domains that accept any inbox.
-- **Username abuse detection** — profanity filtering, impersonation patterns, leetspeak and homoglyph normalization.
-- **Password/credential guards** — hard-reject on oversized input (DoS protection), min-length and pattern checks.
-- **Structured results** — every check returns `{ flagged, reason, source }`, not just a boolean, so you can log *why* something was blocked.
-- **Catch-all probing** — active SMTP connection to detect catch-all domains (opt-in).
-- **TypeScript Support** — ships with a `temp-check.d.ts` declaration file for out-of-the-box IDE autocompletion and type safety.
-- **Customizable Lists** — easily extend the default dictionaries with `extraBlockedWords` and `extraReservedWords`.
-- **Zero required dependencies** — DNS lookups and breach-check APIs are opt-in, not baked into the core path.
-- **Graceful invalid-input handling** — non-string or malformed input never throws unexpectedly from the boolean-style helpers.
-
-## Installation
-
-```bash
-npm install temp-check
-```
-
-## Usage
-
-For full runnable code samples, check out the [`examples/`](./examples) directory in this repository.
-
-### Email
-
-```javascript
-const { isTempMail } = require('temp-check');
-
-isTempMail('user@duck.com');    // true
-isTempMail('user@gmail.com');   // false
-isTempMail(12345);              // false — invalid input handled gracefully
-```
-
-With DNS fallback for domains not in the static list:
-
-```javascript
-const { isDisposableEmail } = require('temp-check');
-
-const result = await isDisposableEmail('user@some-new-temp-domain.com', {
-  dnsFallback: true,
-  timeoutMs: 1500,
+const guard = createGuard({
+  preset: "saas",
+  username: { unicode: true, protectedNames: ["EatInformed"] },
+  email: { privacyRelay: "allow", timeoutMs: 1500 },
+  password: { checkBreached: true, timeoutMs: 2500 }
 });
-// { flagged: true, reason: 'disposable', source: 'dns' }
-```
 
-### Username
-
-```javascript
-const { isAbusedUsername } = require('temp-check');
-
-isAbusedUsername('admin');
-// { flagged: true, reason: 'impersonation', source: 'reserved-words' }
-
-// You can extend the built-in dictionary:
-isAbusedUsername('mycompany', { extraReservedWords: ['mycompany'] });
-// { flagged: true, reason: 'impersonation', source: 'reserved-words' }
-
-isAbusedUsername('regular_user_42');
-// { flagged: false }
-```
-
-### Password
-
-```javascript
-const { validatePassword } = require('temp-check');
-
-const isValid = validatePassword(oversizedInput, { maxLength: 128 });
-if (!isValid) {
-  // Reject before it ever reaches bcrypt/argon2
+export async function screen(input: {
+  email: string;
+  username: string;
+  password: string;
+  displayName?: string;
+}) {
+  const result = await guard.validateSignup(input);
+  return result.decision;
 }
 ```
 
-## API Reference
+Reuse the guard to share its DNS cache. Apply request size limits and rate limiting before calling it. Supply policy options from trusted server configuration. Pass plain parsed signup fields only. Never log the request body.
 
-| Function | Returns | Description |
-|---|---|---|
-| `isTempMail(email)` | `boolean` | Quick static-list check. Invalid input returns `false`. |
-| `isDisposableEmail(email, options?)` | `Promise<object>` | Static list + optional DNS/MX fallback. |
-| `isAbusedUsername(username, options?)` | `object` | Profanity, impersonation, and pattern checks. |
-| `validatePassword(password, options?)` | `boolean` \| `Promise<boolean>` | Length and pattern guard. Max length blocks oversized input (DoS). |
+| Decision | Application action |
+| --- | --- |
+| block | Stop and request a correction |
+| retry | Defer signup during a transient failure |
+| review | Hold for moderation |
+| verify | Require additional verification |
+| allow | Proceed to your normal ownership verification flow |
 
-### `isDisposableEmail` options
+The highest row wins. Only allow sets accepted to true. A blocked input can short-circuit later checks. Keep detailed reasons server-side where they could reveal account existence. An allow result cannot prove inbox ownership, human identity or eligibility for a trial.
 
-| Option | Default | Description |
-|---|---|---|
-| `dnsFallback` | `true` | Fall back to MX lookup if domain isn't in the static list. |
-| `checkCatchAll` | `false` | Actively probe the MX server to check if it's a catch-all domain. (Use with caution, can get your IP flagged). |
-| `timeoutMs` | `1500` | DNS lookup/SMTP probe timeout. Fails open (not disposable) on timeout. |
+## Policies
 
-### `validatePassword` options
+- standard defaults to offline checks. Unknown email domains require verification.
+- saas adds DNS routing checks.
+- free-trial adds DNS and asks privacy relay users to verify.
+- community uses offline checks and asks role accounts to verify.
+- privacy-first rejects network options and external callbacks.
+- Explicit email rules override preset defaults. Breach checks always require explicit opt-in.
 
-| Option | Default | Description |
-|---|---|---|
-| `maxLength` | `128` | Hard reject above this length (DoS guard). |
-| `minLength` | `8` | Minimum required length. |
+## Modules
 
-## Migration Guide (v0.1.x to v0.2.0)
+| Import under temp-check/ | Main exports |
+| --- | --- |
+| offline | analyzeEmail, suggestEmail, passwordIssues |
+| email | checkEmail, createEmailChecker |
+| username | checkUsername, skeleton, isAbusedUsername |
+| password | checkPassword, validatePassword |
+| profile | checkDisplayName |
 
-If you are upgrading from `v0.1.x` to `v0.2.0`:
-- **`isTempMail`**: Remains fully backwards compatible. No changes are required to your code.
-- **New Modules**: If you want to use the new `username` or `password` features, simply import them via the top-level barrel export:
-  ```javascript
-  const { isAbusedUsername, validatePassword } = require('temp-check');
-  ```
-- **Enhanced Email Validation**: We recommend migrating from `isTempMail(email)` to `isDisposableEmail(email, options)`. Note that `isDisposableEmail` is `async` if `dnsFallback` or `checkCatchAll` are enabled, and returns an object `{ flagged, reason, source }` instead of a boolean.
+The root includes these exports, validateSignup and createGuard. Browser bundlers can target the offline entry. Enforce rules on the server.
 
-## Design notes
+### Email
 
-- **DNS failures fail open.** A flaky resolver should never block a legitimate signup — network errors return `disposable: false`.
-- **Password length is hard-capped by default.** Extremely long input (100,000+ characters) is a known denial-of-service vector against bcrypt/argon2, so it's rejected before hashing rather than accepted.
-- **No global state.** Every function takes a config object, making it safe to use in serverless/edge environments.
+```js
+const { createEmailChecker } = require("temp-check/email");
+const checker = createEmailChecker({ mode: "hybrid", blockDomains: ["blocked.example"] });
+checker.checkMany(["demo@duck.com", "demo@mailinator.com"], 4).then(console.log);
+```
 
-## Contributing
+The snapshot uses exact domain matches. Subdomains need their own records. It can contain stale entries or miss new providers. Supply lowercase ASCII domains in allowDomains and blockDomains. A block wins over an exception. Allowing a domain skips category and role rules, while DNS checks still apply. Options disposable, roleBased, privacyRelay and unknown take a decision. A plus tag is informational. The parser supports common signup addresses, Unicode letters and IDN domains. Quoted local parts and address literals are unsupported. Check SMTPUTF8 support with your sender before accepting international mailboxes.
 
-Issues and PRs welcome. If you're adding to the disposable-domain or blocklist data files, please include a source for the addition.
+Hybrid mode discloses the domain to a DNS resolver. A shared MX host never establishes disposability. Null MX, nonexistent domains and absent routes block. No MX triggers address fallback. Resolver errors and timeouts request retry. One checker retains up to 1,000 domain results for 60 seconds and shares in-flight lookups. Supply a resolver with resolveMx, resolve4 and resolve6 for testing. Cache lifetime is fixed independently of DNS TTL. No SMTP probing.
 
-## License
+### Password
+
+Use for signup and password changes. Avoid applying new rules during login. Defaults are 15–256 Unicode code points, 1,024 UTF-8 bytes maximum. Set authentication to mfa only if MFA is mandatory for this flow. This lowers the minimum to eight. Adjust maxBytes for your password storage system. Inputs are never silently truncated or trimmed.
+
+The small local common-password list is a starter. Extend blockedPasswords with your own list. Full-value context comparisons use the username, email and optionally applicationName. For broader coverage enable checkBreached. This transmits the first five hex characters of a SHA-1 digest to the [Pwned Passwords range service](https://haveibeenpwned.com/API/v3#PwnedPasswords) with padding requested. Run on submission only. A missing match provides no guarantee of strength. A failed lookup returns retry. Supply lookupRange(prefix, signal) to return range-format text from your own source.
+
+The optional verifyReuse(password, signal) callback receives the raw candidate in your trusted application and returns true for a match. Never log or forward it. Store and verify passwords through your authentication provider. No password history is stored by this module.
+
+### Usernames, profiles and application hooks
+
+ASCII handles default to 3–30 characters. Set unicode to true for international names. Customize extraReservedWords, extraBlockedWords and protectedNames. The comparison combines Unicode 16 confusable data, separator removal and a small digit substitution map. This heuristic can produce false positives. Use its skeleton only for moderation. Username availability receives the NFKC lowercased key and an AbortSignal. Return true if available. Enforce that same key with a database unique constraint. Display names allow up to 80 graphemes within 512 UTF-16 units and protected matches request review.
+
+The optional abuseCheck(signal) returns a decision from your own application. Bind trusted request context in a closure per request. The library supplies no rate-limit database. Callbacks should respect cancellation. The timeout applies per stage.
+
+## CLI
+
+```sh
+npx temp-check email demo@duck.com
+npx temp-check email demo@example.org --dns
+npx temp-check username अमित --unicode
+npx temp-check display "Amit"
+```
+
+Exit codes are 0 allow, 1 block, 2 usage, 3 other. Avoid real personal data in shell history.
+
+## Migration and maintenance
+
+Legacy isTempMail stays synchronous. isDisposableEmail retains its historical DNS default and reports routing separately. The old checkCatchAll flag is ignored. Duck addresses are privacy relays. Invalid usernames are flagged. Password defaults and reason codes changed. Prefer checkPassword for a consistent async response. The legacy entropy estimate is deprecated.
+
+The weekly workflow produces a review patch. Inspect changes before applying and releasing. Installed copies only change with package updates. Regenerate with npm run update:domains followed by a pinned upstream commit argument after --. See notices/source.txt for the current snapshot and notices for upstream terms. Unicode mappings come from [Unicode 16 confusables](https://www.unicode.org/Public/security/16.0.0/confusables.txt). CI runs tests and a clean tarball install on Node 22 and 24. Publishing requires a GitHub release with a matching v-prefixed tag and configured npm publishing credentials. Prereleases target the next tag.
 
 MIT

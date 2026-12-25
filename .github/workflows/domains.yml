@@ -1,0 +1,25 @@
+name: Review weekly domain changes
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * 1"
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: |
+          revision=$(git ls-remote https://github.com/disposable-email-domains/disposable-email-domains.git refs/heads/main | cut -f1)
+          npm run update:domains -- "$revision"
+          git diff -- src/data/disposable-domains.json notices/source.txt > domains.patch
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: domain-review
+          path: domains.patch

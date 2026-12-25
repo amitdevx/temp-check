@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'"
+  />
+  <title>TempCheck · Signup playground</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f4f5f9;
+      color: #17213a;
+      font: 16px/1.5 system-ui;
+      margin: 0;
+    }
+    main {
+      max-width: 1000px;
+      margin: 6vh auto;
+      padding: 20px;
+    }
+    header,
+    section {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      border-bottom: 1px solid #d7dae4;
+      padding-bottom: 20px;
+    }
+    b {
+      font-size: 21px;
+      letter-spacing: -0.8px;
+    }
+    small {
+      color: #176454;
+      background: #d7f5e9;
+      border-radius: 30px;
+      padding: 6px 14px;
+    }
+    h1 {
+      font-size: clamp(32px, 6vw, 52px);
+      letter-spacing: -2px;
+      margin: 32px 0 2px;
+    }
+    p {
+      margin: 0 0 26px;
+      color: #57617a;
+    }
+    article {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    div,
+    aside {
+      border-radius: 20px;
+      padding: 26px;
+      background: white;
+    }
+    aside {
+      background: #141c34;
+      color: white;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    input,
+    select,
+    button {
+      color: inherit;
+      font: inherit;
+      background: white;
+      padding: 11px;
+      border: 1px solid #d3d9e6;
+      border-radius: 8px;
+    }
+    input,
+    select {
+      display: block;
+      width: 100%;
+      margin: 6px 0 16px;
+      font-size: 16px;
+      font-weight: 400;
+    }
+    button {
+      font-size: 13px;
+      cursor: pointer;
+      margin: 0 3px 5px 0;
+      color: #3943ae;
+    }
+    button:hover {
+      background: #eeefff;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #cdd6f3;
+      font-size: 14px;
+    }
+    strong {
+      color: #90f2cf;
+      text-transform: uppercase;
+    }
+    footer {
+      font-size: 13px;
+      color: #58637b;
+      margin: 20px 0;
+    }
+    @media (max-width: 700px) {
+      article {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <main>
+    <header><b>TempCheck</b><small>● Offline mode</small></header>
+    <h1>Test a signup</h1>
+    <p>
+      Try a sample or edit any field to see why the policy accepts or flags it.
+    </p>
+    <article>
+      <div>
+        <label
+          >Email<input id="email" value="demo@duck.com" autocomplete="off"
+        /></label>
+        <label
+          >Username<input id="handle" value="amit123" autocomplete="off"
+        /></label>
+        <label
+          >Sample password<input
+            id="secret"
+            type="password"
+            value="coffee garden 123 river"
+            autocomplete="new-password"
+        /></label>
+        <label
+          >Privacy relay policy<select id="relay">
+            <option>allow</option>
+            <option>verify</option>
+            <option>block</option>
+          </select></label
+        >
+        <button>Privacy relay</button><button>Disposable</button
+        ><button>Impersonation</button><button>हिंदी</button>
+      </div>
+      <aside>
+        <section>Decision<strong id="status"></strong></section>
+        <pre id="result"></pre>
+      </aside>
+    </article>
+    <footer>
+      Use fictional data. This demo runs locally with Unicode usernames enabled.
+      It skips DNS, breach lookups and account availability.
+    </footer>
+  </main>
+  <script>
+    /* LIB */
+    const get = (id) => document.getElementById(id);
+    function update() {
+      const email = lib["./offline"].analyzeEmail(get("email").value, {
+        privacyRelay: get("relay").value,
+      });
+      const username = lib["./username"].isAbusedUsername(get("handle").value, {
+        unicode: true,
+      });
+      const issues = lib["./offline"].passwordIssues(get("secret").value, {
+        context: { username: get("handle").value, email: get("email").value },
+      });
+      const action =
+        issues.length || username.flagged ? "block" : email.decision;
+      get("status").textContent = action;
+      get("status").style.color =
+        action === "allow"
+          ? "#90f2cf"
+          : action === "block"
+            ? "#ffa99e"
+            : "#ffe29e";
+      get("result").textContent = JSON.stringify(
+        {
+          email: {
+            category: email.category,
+            decision: email.decision,
+            reasons: email.reasons,
+          },
+          username,
+          password: { valid: !issues.length, issues },
+        },
+        null,
+        2,
+      );
+    }
+    document.querySelectorAll("button").forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          get("email").value =
+            "demo@" +
+            ["duck.com", "mailinator.com", "gmail.com", "proton.me"][i];
+          get("handle").value = ["amit123", "first", "a_d_m_i_n", "अमित"][i];
+          update();
+        }),
+    );
+    document.addEventListener("input", update);
+    update();
+  </script>
+</html>

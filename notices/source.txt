@@ -1,0 +1,1 @@
+https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/c08bf2d289b45ef756e28f47f25d0b4ebc0dffe4/disposable_email_blocklist.conf
