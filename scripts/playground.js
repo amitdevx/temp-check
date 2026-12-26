@@ -10,7 +10,7 @@ for (const name of [
 ]) {
   const body = read("dist/" + name + ".js").replace(
     /require\("(\.\/data\/[^"]+.json)"\)/g,
-    (_, file) => JSON.stringify(JSON.parse(read("dist/" + file))),
+    (_, file) => read("dist/" + file),
   );
   if (/require\("(?!\.\/)/.test(body))
     throw Error("Unexpected browser dependency");

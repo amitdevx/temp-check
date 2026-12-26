@@ -1,8 +1,7 @@
 import reserved from "./data/reserved-words.json";
 import blocked from "./data/blocked-words.json";
-import table from "./data/confusables.json";
 import { decision, limits, bounded } from "./common";
-const confusables: Record<string, string> = table;
+let confusables: Record<string, string> | undefined;
 const leet: Record<string, string> = {
   "4": "a",
   "@": "a",
@@ -27,10 +26,9 @@ export function normalizeUsername(s: string) {
     .replace(/[4@31!05$78]/g, (x) => leet[x]);
 }
 export function skeleton(s: string) {
-  return Array.from(
-    normalizeUsername(s).normalize("NFD"),
-    (x) => confusables[x] ?? x,
-  )
+  const table: Record<string, string> =
+    (confusables ??= require("./data/confusables.json"));
+  return Array.from(normalizeUsername(s).normalize("NFD"), (x) => table[x] ?? x)
     .join("")
     .normalize("NFD");
 }

@@ -1,18 +1,15 @@
 import { createHash } from "node:crypto";
 import { bounded, decision } from "./common";
-export interface PasswordOptions {
-  minLength?: number;
-  maxLength?: number;
-  maxBytes?: number;
-  authentication?: "single-factor" | "mfa";
+import {
+  checkLocalPolicy as local,
+  type PasswordPolicy,
+} from "./local-password";
+export interface PasswordOptions extends PasswordPolicy {
   checkBreached?: boolean;
   timeoutMs?: number;
-  blockedPasswords?: string[];
-  context?: { username?: string; email?: string; applicationName?: string };
   verifyReuse?: (password: string, signal: AbortSignal) => Promise<boolean>;
   lookupRange?: (prefix: string, signal: AbortSignal) => Promise<string>;
 }
-import { passwordIssues as local } from "./local-password";
 async function range(prefix: string, signal: AbortSignal) {
   const res = await fetch("https://api.pwnedpasswords.com/range/" + prefix, {
     signal,
@@ -83,14 +80,17 @@ export async function checkPassword(v: unknown, o: PasswordOptions = {}) {
     reasons,
   };
 }
+/** @deprecated Use `await checkPassword(value, options)` and read its decision. */
 export function validatePassword(
   v: unknown,
   o: PasswordOptions & { checkBreached: true },
 ): Promise<boolean>;
+/** @deprecated Use `await checkPassword(value, options)` and read its decision. */
 export function validatePassword(
   v: unknown,
   o?: PasswordOptions & { checkBreached?: false; verifyReuse?: never },
 ): boolean;
+/** @deprecated Use `await checkPassword(value, options)` and read its decision. */
 export function validatePassword(
   v: unknown,
   o: PasswordOptions,

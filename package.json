@@ -6,12 +6,17 @@
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
-    "notices"
+    "notices",
+    "docs",
+    "examples/README.md",
+    "examples/credentials.mjs",
+    "examples/confirmation.cjs",
+    "examples/signup.js"
   ],
   "scripts": {
     "test": "npm run build && node --test test/*.test.js",
     "benchmark": "node scripts/benchmark.js",
-    "build": "tsc",
+    "build": "tsc && node scripts/pack-data.js",
     "prepack": "npm run build",
     "update:domains": "node scripts/update-domains.js",
     "smoke": "node scripts/smoke.js",

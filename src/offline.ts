@@ -1,6 +1,29 @@
-import domains from "./data/disposable-domains.json";
 import { decision, Decision } from "./common";
-const disposable = new Set(domains);
+// npm packs the sorted snapshot by suffix. Source checkouts use the flat list.
+type DomainIndex = Record<string, string[]> | string[];
+let domainIndex: DomainIndex | undefined;
+function listedDisposable(domain: string) {
+  domainIndex ??= require("./data/disposable-domains.json") as DomainIndex;
+  let names: string[];
+  let name = domain;
+  if (Array.isArray(domainIndex)) {
+    names = domainIndex;
+  } else {
+    const dot = domain.lastIndexOf(".");
+    names = domainIndex[domain.slice(dot + 1)];
+    if (!Array.isArray(names)) return false;
+    name = domain.slice(0, dot);
+  }
+  let low = 0;
+  let high = names.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (names[mid] === name) return true;
+    if (names[mid] < name) low = mid + 1;
+    else high = mid;
+  }
+  return false;
+}
 const free = new Set([
   "gmail.com",
   "googlemail.com",
@@ -72,11 +95,10 @@ function parse(value: unknown) {
   } catch {
     return;
   }
+  const labels = domain.split(".");
   if (
-    !/^[a-z][a-z0-9-]+$/.test(domain.split(".").at(-1)!) ||
-    domain
-      .split(".")
-      .some((s) => !s || s.length > 63 || s.startsWith("-") || s.endsWith("-"))
+    !/^[a-z][a-z0-9-]+$/.test(labels.at(-1)!) ||
+    labels.some((s) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s))
   )
     return;
   const size = new TextEncoder().encode(local).length;
@@ -94,7 +116,7 @@ export function analyzeEmail(value: unknown, o: OfflineOptions = {}) {
         ? "privacy-mailbox"
         : free.has(domain)
           ? "personal"
-          : disposable.has(domain)
+          : listedDisposable(domain)
             ? "disposable"
             : "unknown";
   const roleBased = roles.has(local.toLowerCase().split("+")[0]);
@@ -158,4 +180,4 @@ export function suggestEmail(v: unknown) {
 }
 export const isTypoDomain = (v: unknown) =>
   flag(!!suggestEmail(v), "typo-domain");
-export { passwordIssues } from "./local-password";
+export { passwordIssues, type LocalPasswordOptions } from "./local-password";

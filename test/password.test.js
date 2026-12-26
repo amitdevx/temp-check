@@ -1,10 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const {
-  validatePassword,
-  PasswordLengthError,
-  calculateEntropy,
-} = require("../dist/password");
+const { validatePassword, calculateEntropy } = require("../dist/password");
 
 test("Password validation tests", async (t) => {
   await t.test("length check", () => {
@@ -29,9 +25,8 @@ test("Password validation tests", async (t) => {
   });
 
   await t.test(
-    "async breach check (mocked or just short circuit)",
+    "breach-enabled validation returns a Promise for a short password",
     async () => {
-      // just test that it returns a promise when checkBreached is true
       const result = validatePassword("short", { checkBreached: true });
       assert.ok(result instanceof Promise);
       const resolved = await result;

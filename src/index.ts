@@ -29,13 +29,16 @@ export function createGuard(o: GuardOptions = {}) {
     roleBased: o.preset === "community" ? "verify" : "allow",
     ...o.email,
   };
+  const password = { ...o.password };
+  const username = { ...o.username };
+  const abuseCheck = o.abuseCheck;
   if (
     o.preset === "privacy-first" &&
     (email.mode === "hybrid" ||
-      o.password?.checkBreached ||
-      o.password?.verifyReuse ||
-      o.username?.availability ||
-      o.abuseCheck)
+      password.checkBreached ||
+      password.verifyReuse ||
+      username.availability ||
+      abuseCheck)
   )
     throw Error("Privacy-first requires local checks only");
   const checker = createEmailChecker(email);
@@ -47,7 +50,7 @@ export function createGuard(o: GuardOptions = {}) {
       displayName,
     } = input ?? {};
     const policy = {
-      ...o.password,
+      ...password,
       context: {
         email:
           typeof address === "string"
@@ -59,7 +62,7 @@ export function createGuard(o: GuardOptions = {}) {
           typeof handle === "string" && handle.length <= 512
             ? handle
             : undefined,
-        ...o.password?.context,
+        ...password.context,
       },
     };
     const localEmail = {
@@ -75,7 +78,7 @@ export function createGuard(o: GuardOptions = {}) {
     } = {
       email: localEmail,
       username: await checkUsername(handle, {
-        ...o.username,
+        ...username,
         availability: undefined,
       }),
       password: await checkPassword(secret, {
@@ -84,14 +87,14 @@ export function createGuard(o: GuardOptions = {}) {
         verifyReuse: undefined,
       }),
       ...(displayName !== undefined
-        ? { displayName: checkDisplayName(displayName, o.username) }
+        ? { displayName: checkDisplayName(displayName, username) }
         : {}),
     };
     const status = () =>
       decision(...Object.values(checks).map((x) => x.decision));
-    if (status() !== "block" && o.abuseCheck) {
+    if (status() !== "block" && abuseCheck) {
       try {
-        const d = decision(await bounded(o.abuseCheck));
+        const d = decision(await bounded(abuseCheck));
         checks.abuse = {
           decision: d,
           reasons: d === "allow" ? [] : ["APPLICATION_POLICY"],
@@ -105,8 +108,8 @@ export function createGuard(o: GuardOptions = {}) {
     }
     if (!["block", "retry"].includes(status())) {
       checks.email = await checker.check(address);
-      if (!["block", "retry"].includes(status()) && o.username?.availability)
-        checks.username = await checkUsername(handle, o.username);
+      if (!["block", "retry"].includes(status()) && username.availability)
+        checks.username = await checkUsername(handle, username);
       if (
         !["block", "retry"].includes(status()) &&
         (policy.checkBreached || policy.verifyReuse)

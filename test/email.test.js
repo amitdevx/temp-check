@@ -55,3 +55,14 @@ test("Email validation tests", async (t) => {
     assert.strictEqual(isTypoDomain("user@custom.com").flagged, false);
   });
 });
+
+test("packed domain groups preserve the complete source snapshot", () => {
+  const domains = require("../src/data/disposable-domains.json");
+  const groups = require("../dist/data/disposable-domains.json");
+  for (const names of Object.values(groups))
+    assert.deepStrictEqual(names, [...names].sort());
+  const restored = Object.entries(groups).flatMap(([suffix, names]) =>
+    names.map((name) => name + "." + suffix),
+  );
+  assert.deepStrictEqual(restored.sort(), [...domains].sort());
+});

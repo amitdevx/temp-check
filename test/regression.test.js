@@ -117,7 +117,12 @@ test("concurrent checks share lookup and preserve order", async () => {
 test("password regression", () => {
   assert.equal(tc.validatePassword("password", { minLength: 8 }), false);
   assert.equal(tc.validatePassword(secret), true);
-  assert.equal(tc.validatePassword("🍐🍏🍇🍌🍍🍒🍓🍋"), false);
+  assert.equal(
+    tc.validatePassword(
+      "\u{1F350}\u{1F34F}\u{1F347}\u{1F34C}\u{1F34D}\u{1F352}\u{1F353}\u{1F34B}",
+    ),
+    false,
+  );
   assert.equal(tc.validatePassword(secret, { maxBytes: 18 }), false);
 });
 for (const [name, lookupRange, breach, d] of [
@@ -267,4 +272,56 @@ test("network transport sends only prefix and requests padding", async (t) => {
     "https://api.pwnedpasswords.com/range/" + hash.slice(0, 5),
   );
   assert.equal(call.options.headers["Add-Padding"], "true");
+});
+
+test("validate ASCII labels after IDN conversion and before DNS", async () => {
+  let lookups = 0;
+  const checker = tc.createEmailChecker({
+    mode: "hybrid",
+    resolver: {
+      resolveMx: async () => {
+        lookups++;
+        return [];
+      },
+    },
+  });
+  for (const input of ["user@a⑴b.example", "user@a🄁b.example"]) {
+    const result = await checker.check(input);
+    assert.equal(result.validSyntax, false);
+    assert.equal(result.routing, "unchecked");
+    assert.equal(result.decision, "block");
+  }
+  assert.equal(lookups, 0);
+});
+
+test("privacy-first guard keeps the callback policy checked at creation", async () => {
+  const options = { preset: "privacy-first", password: {}, username: {} };
+  const guard = tc.createGuard(options);
+  let calls = 0;
+  options.password.verifyReuse = async () => {
+    calls++;
+    return false;
+  };
+  options.username.availability = async () => {
+    calls++;
+    return true;
+  };
+  options.abuseCheck = async () => {
+    calls++;
+    return "allow";
+  };
+  assert.equal((await guard.validateSignup(signup)).decision, "allow");
+  assert.equal(calls, 0);
+});
+
+test("local password policy rejects blank candidates and counts full code points", () => {
+  assert.deepEqual(tc.passwordIssues(" \u00a0".repeat(8)), ["COMMON_PASSWORD"]);
+  const phrase = "\u{1F350}".repeat(14) + " ";
+  assert.equal(
+    tc.validatePassword(phrase, { maxLength: 15, maxBytes: 57 }),
+    true,
+  );
+  assert.deepEqual(tc.passwordIssues(phrase, { maxBytes: 56 }), [
+    "PASSWORD_TOO_LONG",
+  ]);
 });

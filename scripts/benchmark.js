@@ -9,11 +9,8 @@ const { isAbusedUsername } = require("../dist/username");
 const { validatePassword, calculateEntropy } = require("../dist/password");
 
 async function benchmark() {
-  console.log("--- Benchmarking temp-check release candidate ---");
-
   const ITERATIONS = 10000;
 
-  // Benchmark Email
   let start = performance.now();
   for (let i = 0; i < ITERATIONS; i++) {
     // using dnsFallback: false so we only measure static lookup
@@ -51,7 +48,6 @@ async function benchmark() {
     `isTypoDomain: ${(end - start).toFixed(2)}ms for ${ITERATIONS} ops`,
   );
 
-  // Benchmark Username
   start = performance.now();
   for (let i = 0; i < ITERATIONS; i++) {
     isAbusedUsername("admin_support");
@@ -61,7 +57,6 @@ async function benchmark() {
     `isAbusedUsername: ${(end - start).toFixed(2)}ms for ${ITERATIONS} ops`,
   );
 
-  // Benchmark Password
   start = performance.now();
   for (let i = 0; i < ITERATIONS; i++) {
     validatePassword("Strong_Pass_123");
@@ -71,8 +66,6 @@ async function benchmark() {
   console.log(
     `validatePassword & calculateEntropy: ${(end - start).toFixed(2)}ms for ${ITERATIONS} ops`,
   );
-
-  console.log("--- Benchmark Complete ---");
 }
 
 benchmark().catch(console.error);

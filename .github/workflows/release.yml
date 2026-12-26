@@ -19,7 +19,8 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm ci --ignore-scripts
       - run: npm test
-      - run: npm run smoke
+      - name: Check tarball size and installed consumer APIs
+        run: npm run smoke
   publish:
     if: github.event_name == 'release'
     needs: test
