@@ -32,10 +32,12 @@ Run `npm run update:domains -- <upstream-commit-sha>` with a reviewed commit. In
 
 ## Migration
 
+From `1.0.0-rc.1`, install `temp-check@1.0.1` to switch to the stable version. From `0.2.0`, use Node.js 22 or later and replace imports of internal `src/` paths with the [public entry points](api.md). Review the [changelog](../CHANGELOG.md) before applying the new policy to signups.
+
 `isTempMail` stays synchronous. Legacy `isDisposableEmail` enables DNS by default and reports routing separately. The old `checkCatchAll` option is ignored. Duck addresses are classified as privacy relays. Invalid usernames are flagged.
 
 Password defaults and reason codes changed. Replace `validatePassword` with `await checkPassword(value, options)` and handle its decision. The deprecated helper returns a boolean for local checks and a Promise when breach or reuse checks are enabled. The character-pool entropy estimate is also deprecated.
 
 ## Release
 
-CI tests Node.js 22 and 24. Publishing runs on a GitHub release whose tag matches the package version prefixed with `v`. Prereleases use the npm `next` tag. Publishing requires the repository's npm publishing configuration.
+CI tests Node.js 22 and 24. Publishing runs on a GitHub release whose tag matches the package version prefixed with `v`. Stable releases use the npm `latest` tag. Prereleases use `next`. Publishing requires the repository's npm publishing configuration.

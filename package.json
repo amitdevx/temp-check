@@ -1,6 +1,6 @@
 {
   "name": "temp-check",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.1",
   "description": "Signup validation for email, passwords, Unicode usernames and profiles",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -8,6 +8,7 @@
     "dist",
     "notices",
     "docs",
+    "CHANGELOG.md",
     "examples/README.md",
     "examples/credentials.mjs",
     "examples/confirmation.cjs",

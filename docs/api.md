@@ -73,7 +73,7 @@ The optional `availability(key, signal)` receives the NFKC-normalized, lowercase
 
 ## CLI
 
-Run in a project with the release candidate installed:
+Run in a project with temp-check installed.
 
 ```sh
 npx temp-check email demo@duck.com

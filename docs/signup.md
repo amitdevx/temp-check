@@ -1,6 +1,6 @@
 # Integrate signup checks
 
-Install the [release candidate](../README.md) in the application that handles signup requests. If your form has only email and password fields, use the [credentials example](../examples/credentials.mjs). The full signup guard also requires a username and accepts an optional display name.
+Install [temp-check](../README.md#install) in the application that handles signup requests. If your form has only email and password fields, use the [credentials example](../examples/credentials.mjs). The full signup guard also requires a username and accepts an optional display name.
 
 ## Validate the request
 
